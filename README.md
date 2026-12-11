@@ -29,6 +29,7 @@ make play
 | `make safe-check` | Hop-length gaps, then a greedy run |
 | `make race` | Greedy and temporal search on one seed |
 | `make soak` | Headless greedy survival. `TICKS=20000` by default |
+| `make held-out` | 10,000 fresh seeds, 240 ticks each. `COUNT` changes the sample |
 | `make replay` | Demonstration hop list |
 | `make bench` | Ticks per second for a headless run |
 | `make acceptance` | A small evidence bundle plus a short avoid-mode soak |

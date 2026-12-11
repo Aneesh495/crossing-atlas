@@ -1,4 +1,4 @@
-.PHONY: bootstrap doctor build test demo bench acceptance verify docs generate safe-check race soak replay play
+.PHONY: bootstrap doctor build test demo bench acceptance verify docs generate safe-check race soak held-out replay play
 
 bootstrap:
 	npm install
@@ -41,6 +41,9 @@ race: build
 
 soak: build
 	node dist/src/cli/main.js soak --ticks $(or $(TICKS),20000)
+
+held-out: build
+	node dist/src/cli/main.js held-out --count $(or $(COUNT),10000)
 
 replay: build
 	node dist/src/cli/main.js replay

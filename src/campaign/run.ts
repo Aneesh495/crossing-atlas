@@ -26,6 +26,75 @@ export interface CampaignSummary {
   readonly ticksPerSecond: number;
 }
 
+export interface HeldOutSummary {
+  readonly sequences: number;
+  readonly ticksEach: number;
+  readonly survived: number;
+  readonly reached: number;
+  readonly deaths: Record<string, number>;
+  readonly minDistance: number;
+  readonly milliseconds: number;
+  readonly failures: ReadonlyArray<{
+    readonly seed: string;
+    readonly death: DeathReason | null;
+    readonly distance: number;
+    readonly tick: number;
+  }>;
+}
+
+/** Fresh seeds, each played from the start for a fixed tick budget. */
+export function runHeldOut(options: {
+  count: number;
+  ticks: number;
+  startSeed: bigint;
+  biome: BiomeId;
+  mode: Mode;
+  horizon: number;
+}): HeldOutSummary {
+  const started = performance.now();
+  const deaths: Record<string, number> = {};
+  const failures: HeldOutSummary['failures'][number][] = [];
+  let survived = 0;
+  let reached = 0;
+  let minDistance = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < options.count; i += 1) {
+    const seed = options.startSeed + BigInt(i);
+    const summary = runCampaign({
+      seed,
+      biome: options.biome,
+      mode: options.mode,
+      horizon: options.horizon,
+      ticks: options.ticks,
+      policy: 'greedy',
+    });
+    if (summary.distance < minDistance) minDistance = summary.distance;
+    if (summary.distance >= 8) reached += 1;
+    if (summary.alive) survived += 1;
+    else {
+      const reason = summary.death ?? 'short';
+      deaths[reason] = (deaths[reason] ?? 0) + 1;
+      if (failures.length < 12) {
+        failures.push({
+          seed: summary.seed,
+          death: summary.death,
+          distance: summary.distance,
+          tick: summary.deathTick ?? summary.ticks,
+        });
+      }
+    }
+  }
+  return {
+    sequences: options.count,
+    ticksEach: options.ticks,
+    survived,
+    reached,
+    deaths,
+    minDistance: Number.isFinite(minDistance) ? minDistance : 0,
+    milliseconds: Math.round(performance.now() - started),
+    failures,
+  };
+}
+
 export function runCampaign(options: {
   seed: bigint;
   biome: BiomeId;
