@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+evidence/runs/
+private/
+*.tmp
+.DS_Store
+*.tsbuildinfo

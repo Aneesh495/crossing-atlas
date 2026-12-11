@@ -1,0 +1,21 @@
+{
+  "name": "crossing-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lane crossing game and safe-interval route planner",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test",
+    "demo": "node dist/cli/main.js demo",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}
