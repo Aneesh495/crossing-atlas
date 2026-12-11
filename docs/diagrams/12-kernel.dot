@@ -1,0 +1,11 @@
+digraph Kernel {
+  rankdir=LR;
+  label="Continuation kernel";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  seed [label="Seed"];
+  rng [label="SplitMix state"];
+  cursor [label="Next row and id"];
+  plate [label="Plate and difficulty"];
+  seed -> rng -> cursor -> plate;
+}

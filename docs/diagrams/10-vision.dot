@@ -1,0 +1,12 @@
+digraph Vision {
+  rankdir=LR;
+  label="Frame reader";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  state [label="Session"];
+  paint [label="Pixmap"];
+  gutter [label="Edge color"];
+  blobs [label="Hauler and stride blobs"];
+  state -> paint -> gutter;
+  paint -> blobs;
+}

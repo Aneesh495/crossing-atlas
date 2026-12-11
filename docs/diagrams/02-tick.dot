@@ -1,0 +1,13 @@
+digraph Tick {
+  rankdir=TB;
+  label="One tick";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  control [label="Resolve one queued action"];
+  motion [label="Hop, ride, or shuttle drift"];
+  sweep [label="Swept hauler and train test"];
+  surface [label="Landing, drown, pad, shear"];
+  token [label="Bearing overlap"];
+  margin [label="Margin pressure"];
+  control -> motion -> sweep -> surface -> token -> margin;
+}

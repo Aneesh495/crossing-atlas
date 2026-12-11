@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crossing Atlas</title>
+    <style>
+      :root {
+        color: #1b2430;
+        background: #e7dcc6;
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+      header, main, #pad {
+        width: min(1080px, calc(100% - 24px));
+        margin: 0 auto;
+      }
+      header { padding: 18px 0 8px; }
+      h1 { font-size: 28px; font-weight: 600; margin: 0; letter-spacing: 0.04em; }
+      p.lede { margin: 6px 0 0; max-width: 62ch; }
+      main {
+        display: grid;
+        grid-template-columns: minmax(240px, 420px) minmax(220px, 1fr);
+        gap: 16px;
+        align-items: start;
+        padding-bottom: 12px;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        background: #f3ead7;
+        border: 1px solid #1b2430;
+        image-rendering: pixelated;
+        touch-action: none;
+      }
+      #hud, #setup {
+        background: #f3ead7;
+        border: 1px solid #1b2430;
+        padding: 12px 14px;
+      }
+      #setup { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+      label { display: grid; gap: 4px; font-size: 14px; }
+      input, select, button {
+        font: inherit;
+        color: inherit;
+        background: #f7f1e4;
+        border: 1px solid #1b2430;
+        padding: 6px 8px;
+      }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid #1e3a78;
+        outline-offset: 2px;
+      }
+      #readout { min-height: 7em; white-space: pre-wrap; }
+      #pad {
+        display: grid;
+        grid-template-columns: repeat(3, 72px);
+        gap: 8px;
+        justify-content: start;
+        padding: 8px 0 28px;
+      }
+      #pad button { min-height: 48px; }
+      #west { grid-column: 1; }
+      #north { grid-column: 2; }
+      #east { grid-column: 3; }
+      #south { grid-column: 2; }
+      @media (max-width: 800px) {
+        main { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Crossing Atlas</h1>
+      <p class="lede">Pell the inkstride crosses verges, roads, rails and currents. Arrow keys or the pad hop one cell. The same queue drives you and the route planner.</p>
+    </header>
+    <div id="setup">
+      <label>Seed <input id="seed" value="4" inputmode="numeric" /></label>
+      <label>Plate
+        <select id="biome">
+          <option value="meridian">Meridian</option>
+          <option value="foundry">Foundry</option>
+          <option value="flood">Flood</option>
+          <option value="night">Night</option>
+        </select>
+      </label>
+      <label>Aim
+        <select id="mode">
+          <option value="collect">Collect bearings</option>
+          <option value="avoid">Avoid bearings</option>
+        </select>
+      </label>
+      <label>Session
+        <select id="session">
+          <option value="play">Play</option>
+          <option value="watch">Watch planner</option>
+          <option value="race">Race the planner</option>
+        </select>
+      </label>
+      <label>Planner
+        <select id="policy">
+          <option value="greedy">Two-step</option>
+          <option value="temporal">Temporal</option>
+          <option value="sipp">Interval</option>
+          <option value="risk">Risk</option>
+        </select>
+      </label>
+      <button id="begin" type="button">New run</button>
+      <button id="pause" type="button">Pause</button>
+    </div>
+    <main>
+      <canvas id="board" width="208" height="224" aria-label="Crossing board"></canvas>
+      <section id="hud">
+        <h2>Field notes</h2>
+        <p id="readout" aria-live="polite"></p>
+        <h2>Time to cross</h2>
+        <p id="windows"></p>
+      </section>
+    </main>
+    <div id="pad">
+      <button id="north" type="button">North</button>
+      <button id="west" type="button">West</button>
+      <button id="east" type="button">East</button>
+      <button id="south" type="button">South</button>
+    </div>
+    <script type="module" src="/dist/src/view/app.js"></script>
+  </body>
+</html>

@@ -10,8 +10,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/test",
-    "demo": "node dist/cli/main.js demo",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "demo": "node dist/src/cli/main.js demo",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

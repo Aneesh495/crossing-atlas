@@ -1,0 +1,13 @@
+digraph Search {
+  rankdir=LR;
+  label="Time-expanded search";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  obs [label="Observation"];
+  root [label="Rebuilt session"];
+  heap [label="A* heap"];
+  roll [label="Real step rollout"];
+  verge [label="Verge domination\nfor SIPP"];
+  obs -> root -> heap -> roll -> heap;
+  roll -> verge -> heap;
+}

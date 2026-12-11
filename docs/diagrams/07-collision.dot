@@ -1,0 +1,11 @@
+digraph Collision {
+  rankdir=TB;
+  label="Swept contact";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  boxes [label="Two moving half-open boxes"];
+  axes [label="X and Y overlap windows"];
+  clip [label="Clip to tick [0, 1)"];
+  hit [label="Hit or miss"];
+  boxes -> axes -> clip -> hit;
+}
