@@ -321,9 +321,13 @@ export function ensureAhead(state: Parameters<typeof appendChunk>[0] & { player:
 
 export function pruneWorld(state: { player: { margin: number }; lanes: Lane[]; bearings: Bearing[] }): void {
   const keep = state.player.margin - 2;
+  const floor = keep - KEEP_BEHIND;
+  if (state.bearings.length > 64) {
+    state.bearings = state.bearings.filter((bearing) => bearing.row >= floor);
+  }
   if (state.lanes.length > 40 && state.lanes[0] && state.lanes[0].row < keep) {
-    state.lanes = state.lanes.filter((lane) => lane.row >= keep - KEEP_BEHIND);
-    state.bearings = state.bearings.filter((bearing) => bearing.row >= keep - KEEP_BEHIND);
+    state.lanes = state.lanes.filter((lane) => lane.row >= floor);
+    state.bearings = state.bearings.filter((bearing) => bearing.row >= floor);
   }
 }
 
