@@ -1,0 +1,12 @@
+digraph Evidence {
+  rankdir=LR;
+  label="Evidence flow";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  run [label="Policy or script"];
+  bundle [label="cases.json"];
+  hash [label="SHA-256 manifest"];
+  verify [label="Verifier"];
+  run -> bundle -> hash -> verify;
+  verify -> run [style=dashed, label="replay and re-run"];
+}

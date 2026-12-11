@@ -1,0 +1,17 @@
+digraph Context {
+  rankdir=LR;
+  label="Crossing Atlas session";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  human [label="Human pad and keys"];
+  policy [label="Greedy or search policy"];
+  queue [label="Movement queue"];
+  step [label="Tick step"];
+  paint [label="Painted board"];
+  human -> queue;
+  policy -> queue;
+  queue -> step;
+  step -> paint;
+  paint -> policy [style=dashed, label="frame reader"];
+  step -> policy [label="revealed lanes"];
+}
