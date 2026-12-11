@@ -34,6 +34,14 @@ function play(state: SimState, action: Action): boolean {
   return applyAction(state, action);
 }
 
+/** Sideways hops may only move closer to the certified center column. */
+function towardCenter(root: SimState, action: Action): boolean {
+  if (action.kind !== 'hop' || (action.dir !== 'e' && action.dir !== 'w')) return true;
+  const col = nearestColumn(root.player.hopping ? root.player.tx : root.player.x);
+  const next = col + (action.dir === 'e' ? 1 : -1);
+  return Math.abs(next - 6) < Math.abs(col - 6);
+}
+
 function scoreOf(start: SimState, next: SimState, mode: Mode): number {
   const rowGain = next.player.bestRow - start.player.bestRow;
   const gained = next.player.bearings - start.player.bearings;
@@ -55,7 +63,9 @@ export function decideGreedy(obs: Observation): Decision {
   const root = stateFromObservation(obs);
   const mode = obs.mode;
   let best: { action: Action; score: number } | null = null;
-  const actions = legalActions(root).filter((action) => !(action.kind === 'hop' && action.dir === 's'));
+  const legal = legalActions(root).filter((action) => !(action.kind === 'hop' && action.dir === 's'));
+  const toward = legal.filter((action) => towardCenter(root, action));
+  const actions = toward.length > 0 ? toward : legal;
   let immediate: { action: Action; score: number } | null = null;
   for (const action of actions) {
     const mid = cloneState(root, false);
@@ -64,7 +74,8 @@ export function decideGreedy(obs: Observation): Decision {
     if (!immediate || now > immediate.score) immediate = { action, score: now };
     let followScore = -1;
     let followOk = false;
-    for (const follow of legalActions(mid)) {
+    const follows = legalActions(mid).filter((follow) => !(follow.kind === 'hop' && follow.dir === 's') && towardCenter(mid, follow));
+    for (const follow of follows) {
       const tail = cloneState(mid, false);
       if (!play(tail, follow)) continue;
       followOk = true;

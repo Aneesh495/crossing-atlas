@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runCampaign } from '../campaign/run.ts';
+import { runCampaign, runHeldOut } from '../campaign/run.ts';
 import { runDemoCase, runGeneratedCase, verifyBundle, writeBundle } from '../evidence/bundle.ts';
 import { TICK_HZ } from '../core/constants.ts';
 import { decideGreedy } from '../plan/greedy.ts';
@@ -182,6 +182,21 @@ function bench(): void {
   console.log(JSON.stringify({ ticks: summary.ticks, milliseconds: summary.milliseconds, ticksPerSecond: summary.ticksPerSecond, alive: summary.alive }, null, 2));
 }
 
+function heldOut(): void {
+  const summary = runHeldOut({
+    count: Number(flag('--count', '10000')),
+    ticks: Number(flag('--ticks', '240')),
+    startSeed: BigInt(flag('--seed', '10000')),
+    biome: 'meridian',
+    mode: flag('--mode', 'collect') === 'avoid' ? 'avoid' : 'collect',
+    horizon: Number(flag('--horizon', '6')),
+  });
+  mkdirSync('build/held-out', { recursive: true });
+  writeFileSync('build/held-out/summary.json', `${JSON.stringify(summary, null, 2)}\n`);
+  console.log(JSON.stringify(summary, null, 2));
+  if (summary.survived !== summary.sequences) process.exitCode = 1;
+}
+
 function acceptance(): void {
   const dir = join(tmpdir(), `atlas-accept-${Date.now()}`);
   const cases = [
@@ -210,6 +225,7 @@ const commands: Record<string, () => void | Promise<void>> = {
   doctor,
   bench,
   acceptance,
+  'held-out': heldOut,
 };
 
 const run = commands[command];

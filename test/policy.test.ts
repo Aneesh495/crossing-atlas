@@ -5,6 +5,7 @@ import { drive } from '../src/sim/drive.ts';
 import { makeState } from '../src/sim/state.ts';
 import { stepUntil } from '../src/sim/step.ts';
 import { observe } from '../src/sim/observe.ts';
+import { runHeldOut } from '../src/campaign/run.ts';
 import { createRun } from '../src/world/generate.ts';
 import { demoState } from '../src/world/demo.ts';
 
@@ -43,6 +44,19 @@ describe('greedy policy', () => {
     }
     assert.ok(collected > 0);
     assert.ok(avoidBearings > 0);
+  });
+
+  it('survives a held-out sample of fresh seeds', () => {
+    const summary = runHeldOut({
+      count: 25,
+      ticks: 240,
+      startSeed: 50000n,
+      biome: 'meridian',
+      mode: 'collect',
+      horizon: 6,
+    });
+    assert.equal(summary.survived, summary.sequences);
+    assert.ok(summary.reached >= 20);
   });
 
   it('stays near the center column on a long collect run', () => {
