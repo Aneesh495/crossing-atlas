@@ -63,6 +63,8 @@ export interface ShuttleLane {
   readonly kind: 'shuttle';
   readonly row: number;
   readonly rafts: readonly Raft[];
+  /** Milli-cells per idle tick applied when the stride is not standing on a shuttle. */
+  readonly drift: number;
 }
 
 export interface RailLane {
@@ -160,6 +162,8 @@ export interface Counters {
   resumes: number;
   restores: number;
   divergences: number;
+  chunks: number;
+  rejectedChunks: number;
 }
 
 export interface SimState {
@@ -181,6 +185,8 @@ export interface SimState {
   /** Hops accepted by the movement API, in order. */
   hops: Array<{ tick: number; dir: Dir }>;
   certified: boolean;
+  /** Idle ticks between margin steps. Flood plates use a shorter limit. */
+  pressureLimit: number;
   recordHops: boolean;
   pauses: Array<{ atTick: number; kind: 'pause' | 'resume' | 'restore' | 'reset' }>;
 }
