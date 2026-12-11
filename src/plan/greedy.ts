@@ -1,4 +1,4 @@
-import { centerRow, columnCenter } from '../core/grid.ts';
+import { centerRow, columnCenter, nearestColumn } from '../core/grid.ts';
 import type { Action, Mode, SimState } from '../model/types.ts';
 import type { Observation } from '../sim/observe.ts';
 import { stateFromObservation } from '../sim/observe.ts';
@@ -14,16 +14,15 @@ export interface Decision {
 }
 
 function preference(action: Action): number {
-  if (action.kind === 'wait') return 3;
+  if (action.kind === 'wait') return 1;
   switch (action.dir) {
     case 'n':
       return 0;
-    case 'e':
-      return 1;
-    case 'w':
-      return 2;
     case 's':
       return 4;
+    case 'e':
+    case 'w':
+      return 3;
     default: {
       const neverDir: never = action.dir;
       return neverDir;
@@ -43,6 +42,8 @@ function scoreOf(start: SimState, next: SimState, mode: Mode): number {
   if (mode === 'collect') score += gained * 80;
   else score -= gained * 500;
   score -= next.player.idleTicks;
+  // Waiting beats drifting along a verge. Forward progress still dominates.
+  score -= Math.abs(nearestColumn(next.player.x) - 6) * 25;
   return score;
 }
 
@@ -54,10 +55,13 @@ export function decideGreedy(obs: Observation): Decision {
   const root = stateFromObservation(obs);
   const mode = obs.mode;
   let best: { action: Action; score: number } | null = null;
-  const actions = legalActions(root);
+  const actions = legalActions(root).filter((action) => !(action.kind === 'hop' && action.dir === 's'));
+  let immediate: { action: Action; score: number } | null = null;
   for (const action of actions) {
     const mid = cloneState(root, false);
     if (!play(mid, action)) continue;
+    const now = scoreOf(root, mid, mode) * 10 - preference(action);
+    if (!immediate || now > immediate.score) immediate = { action, score: now };
     let followScore = -1;
     let followOk = false;
     for (const follow of legalActions(mid)) {
@@ -70,10 +74,11 @@ export function decideGreedy(obs: Observation): Decision {
     const ranked = followScore * 10 - preference(action);
     if (!best || ranked > best.score) best = { action, score: ranked };
   }
-  if (!best) {
-    return { policy: 'greedy', action: { kind: 'wait' }, score: -1_000_000_000, note: 'no surviving follow-up' };
+  if (best) return { policy: 'greedy', action: best.action, score: best.score, note: 'two-step rollout' };
+  if (immediate) {
+    return { policy: 'greedy', action: immediate.action, score: immediate.score, note: 'immediate rollout' };
   }
-  return { policy: 'greedy', action: best.action, score: best.score, note: 'two-step rollout' };
+  return { policy: 'greedy', action: { kind: 'wait' }, score: -1_000_000_000, note: 'no surviving action' };
 }
 
 export function nearestBearingDistance(obs: Observation): number | null {
