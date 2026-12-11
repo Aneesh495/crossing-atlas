@@ -189,6 +189,20 @@ export interface SimState {
   pressureLimit: number;
   recordHops: boolean;
   pauses: Array<{ atTick: number; kind: 'pause' | 'resume' | 'restore' | 'reset' }>;
+  /** Small-timeline recorder. Null on the hot path. */
+  trace: TraceFrame[] | null;
+}
+
+export interface TraceFrame {
+  readonly tick: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly hopping: boolean;
+  readonly death: DeathReason | null;
+  readonly pickups: number;
+  readonly rideId: number | null;
 }
 
 export interface ActionWait {

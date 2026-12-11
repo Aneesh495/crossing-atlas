@@ -107,6 +107,7 @@ export function makeState(options: {
     pressureLimit: pressureFor(biome),
     recordHops: true,
     pauses: [],
+    trace: null,
   };
 }
 
@@ -132,6 +133,7 @@ export function cloneState(state: SimState, recordHops = false): SimState {
     pressureLimit: state.pressureLimit,
     recordHops,
     pauses: state.pauses.slice(),
+    trace: null,
   };
 }
 
