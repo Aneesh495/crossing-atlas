@@ -96,14 +96,15 @@ function mark(state: SimState, kind: 'pause' | 'resume' | 'reset'): void {
 }
 
 function start(): void {
-  const parsed = Number(seedField.value.trim());
-  if (!Number.isInteger(parsed) || parsed < 0) {
+  const text = seedField.value.trim();
+  if (!/^\d+$/.test(text)) {
     notice = 'Seed must be a non-negative integer.';
     return;
   }
+  const seed = BigInt(text);
   notice = null;
-  human = createRun(BigInt(parsed), selectedBiome(), selectedMode(), 8);
-  ghost = selectedSession() === 'race' ? createRun(BigInt(parsed), selectedBiome(), selectedMode(), 8) : null;
+  human = createRun(seed, selectedBiome(), selectedMode(), 8);
+  ghost = selectedSession() === 'race' ? createRun(seed, selectedBiome(), selectedMode(), 8) : null;
   human.counters.resets += 1;
   paused = false;
   pauseControl.textContent = 'Pause';
