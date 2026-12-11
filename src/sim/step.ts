@@ -233,6 +233,19 @@ export function step(state: SimState): void {
     updateMargin(state, justLanded);
   }
 
+  if (state.trace) {
+    state.trace.push({
+      tick,
+      x0,
+      y0,
+      x1: player.x,
+      y1: player.y,
+      hopping: player.hopping,
+      death: player.death,
+      pickups: state.pickups.length,
+      rideId: player.ride?.id ?? null,
+    });
+  }
   state.tick = tick + 1;
 }
 
