@@ -44,6 +44,15 @@ describe('greedy policy', () => {
     assert.ok(collected > 0);
     assert.ok(avoidBearings > 0);
   });
+
+  it('stays near the center column on a long collect run', () => {
+    const state = createRun(4n, 'meridian', 'collect', 6);
+    drive(state, decideGreedy, 80000);
+    assert.equal(state.player.alive, true, state.player.death ?? '');
+    assert.ok(state.player.bestRow > 40);
+    const column = Math.round((state.player.x - 500) / 1000);
+    assert.ok(column >= 3 && column <= 9, `column ${column}`);
+  });
 });
 
 describe('biome rules', () => {
