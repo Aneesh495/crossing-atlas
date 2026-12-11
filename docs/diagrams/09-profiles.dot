@@ -1,0 +1,11 @@
+digraph Profiles {
+  rankdir=TB;
+  label="Run profiles";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  test [label="make test"];
+  demo [label="make demo"];
+  soak [label="make soak"];
+  day [label="realtime 1728000 ticks\nopen gate"];
+  test -> demo -> soak -> day;
+}

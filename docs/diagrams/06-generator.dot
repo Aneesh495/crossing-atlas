@@ -1,0 +1,14 @@
+digraph Generator {
+  rankdir=LR;
+  label="Chunk generation";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  kernel [label="Kernel and salt"];
+  draw [label="Draw hazard and verge"];
+  gap [label="Hop-length gap check"];
+  retry [label="Retry or verge fallback"];
+  kernel -> draw -> gap;
+  gap -> retry [label="fail"];
+  retry -> draw;
+  gap -> kernel [label="pass"];
+}
