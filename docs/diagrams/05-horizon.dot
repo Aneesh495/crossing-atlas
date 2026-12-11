@@ -1,0 +1,11 @@
+digraph Horizon {
+  rankdir=TB;
+  label="Reveal horizon";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  hidden [label="Rows above best + horizon\nhidden from policies", fillcolor="#d9d3c7"];
+  seen [label="Revealed lanes"];
+  stride [label="Best row"];
+  behind [label="Rows already passed"];
+  hidden -> seen -> stride -> behind;
+}

@@ -1,0 +1,13 @@
+digraph Controls {
+  rankdir=LR;
+  label="Controls";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  keys [label="Arrows and WASD"];
+  pad [label="Pad and swipe"];
+  watch [label="Watch or race policy"];
+  queue [label="enqueue"];
+  keys -> queue;
+  pad -> queue;
+  watch -> queue;
+}

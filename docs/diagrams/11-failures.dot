@@ -1,0 +1,13 @@
+digraph Failures {
+  rankdir=LR;
+  label="Stop reasons";
+  labelloc=t;
+  node [shape=box, style="rounded,filled", fillcolor="#f3ead7", color="#1b2430"];
+  hauler [label="hauler"];
+  consist [label="consist"];
+  current [label="current"];
+  pad [label="pad"];
+  shear [label="shear"];
+  margin [label="margin"];
+  bearing [label="bearing in avoid mode"];
+}
