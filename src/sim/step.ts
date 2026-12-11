@@ -1,4 +1,4 @@
-import { BOARD, HOP_TICKS, IDLE_PRESSURE, MAX_TICK, REAR_GAP } from '../core/constants.ts';
+import { BOARD, HOP_TICKS, MAX_TICK, REAR_GAP } from '../core/constants.ts';
 import { AtlasError } from '../core/error.ts';
 import { centerRow } from '../core/grid.ts';
 import { overlapEarlier, sweptHit, sweptOverlap, sweptSeparated } from '../geom/sweep.ts';
@@ -20,8 +20,9 @@ function kill(state: SimState, reason: DeathReason, tick: number, other: number 
 
 function applyPressure(state: SimState): void {
   const player = state.player;
-  while (player.idleTicks >= IDLE_PRESSURE) {
-    player.idleTicks -= IDLE_PRESSURE;
+  const limit = state.pressureLimit;
+  while (player.idleTicks >= limit) {
+    player.idleTicks -= limit;
     player.margin += 1;
   }
 }
@@ -199,6 +200,9 @@ export function step(state: SimState): void {
     y1 = player.sy + Math.trunc(((player.ty - player.sy) * age1) / HOP_TICKS);
   } else if (player.ride) {
     x1 = x0 + player.ride.speed;
+  } else {
+    const settled = laneOn(state.lanes, centerRow(y0));
+    if (settled?.kind === 'shuttle') x1 = x0 + settled.drift;
   }
 
   const hazard = trafficHazard(state, x0, y0, x1, y1, tick);

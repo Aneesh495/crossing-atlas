@@ -1,4 +1,4 @@
-import { HALF, REAR_GAP, WIDTH } from '../core/constants.ts';
+import { HALF, IDLE_PRESSURE, REAR_GAP, WIDTH } from '../core/constants.ts';
 import { columnCenter, rowCenter } from '../core/grid.ts';
 import type { Dir } from '../model/actions.ts';
 import type {
@@ -25,6 +25,8 @@ export function blankCounters(): Counters {
     resumes: 0,
     restores: 0,
     divergences: 0,
+    chunks: 0,
+    rejectedChunks: 0,
   };
 }
 
@@ -89,7 +91,7 @@ export function makeState(options: {
     seed: options.seed,
     biome,
     mode: options.mode ?? 'collect',
-    horizon: options.horizon ?? 8,
+    horizon: horizonFor(biome, options.horizon ?? 8),
     width: options.width ?? WIDTH,
     lanes,
     bearings: (options.bearings ?? []).slice(),
@@ -102,6 +104,7 @@ export function makeState(options: {
     counters: blankCounters(),
     hops: [],
     certified: options.certified ?? true,
+    pressureLimit: pressureFor(biome),
     recordHops: true,
     pauses: [],
   };
@@ -126,6 +129,7 @@ export function cloneState(state: SimState, recordHops = false): SimState {
     counters: { ...state.counters },
     hops: recordHops ? state.hops.slice() : [],
     certified: state.certified,
+    pressureLimit: state.pressureLimit,
     recordHops,
     pauses: state.pauses.slice(),
   };
@@ -142,3 +146,12 @@ export function hopDirLabel(dir: Dir): Dir {
 }
 
 export const START_X_HINT = HALF;
+
+export function pressureFor(biome: BiomeId): number {
+  return biome === 'flood' ? 24 : IDLE_PRESSURE;
+}
+
+export function horizonFor(biome: BiomeId, requested: number): number {
+  if (biome === 'night') return Math.min(requested, 4);
+  return requested;
+}
