@@ -1,13 +1,10 @@
-import { HOP_TICKS } from '../core/constants.ts';
 import { centerRow, columnCenter } from '../core/grid.ts';
-import type { Action, Mode } from '../model/types.ts';
+import type { Action, Mode, SimState } from '../model/types.ts';
 import type { Observation } from '../sim/observe.ts';
 import { stateFromObservation } from '../sim/observe.ts';
 import { legalActions } from '../sim/control.ts';
-import { enqueue } from '../sim/control.ts';
 import { cloneState } from '../sim/state.ts';
-import { step } from '../sim/step.ts';
-import type { SimState } from '../model/types.ts';
+import { applyAction } from './rollout.ts';
 
 export interface Decision {
   readonly policy: 'greedy' | 'temporal' | 'sipp' | 'risk';
@@ -35,14 +32,7 @@ function preference(action: Action): number {
 }
 
 function play(state: SimState, action: Action): boolean {
-  const queued = enqueue(state, action);
-  if (!queued.accepted) return false;
-  const span = action.kind === 'wait' ? 1 : HOP_TICKS;
-  for (let i = 0; i < span; i += 1) {
-    step(state);
-    if (!state.player.alive) return false;
-  }
-  return true;
+  return applyAction(state, action);
 }
 
 function scoreOf(start: SimState, next: SimState, mode: Mode): number {
