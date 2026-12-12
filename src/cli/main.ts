@@ -21,6 +21,22 @@ function flag(name: string, fallback: string): string {
   return value && !value.startsWith('--') ? value : fallback;
 }
 
+class UsageError extends Error {}
+
+function integerFlag(name: string, fallback: string, min: number): number {
+  const raw = flag(name, fallback);
+  if (!/^-?\d+$/.test(raw)) throw new UsageError(`${name} must be a whole number, got ${raw}`);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < min) throw new UsageError(`${name} must be at least ${min}, got ${raw}`);
+  return value;
+}
+
+function seedFlag(fallback: string): bigint {
+  const raw = flag('--seed', fallback);
+  if (!/^-?\d+$/.test(raw)) throw new UsageError(`--seed must be a decimal integer, got ${raw}`);
+  return BigInt(raw);
+}
+
 function demo(): void {
   const state = demoState('collect');
   runDemoScript(state);
@@ -41,7 +57,11 @@ function demo(): void {
 }
 
 async function serve(): Promise<void> {
-  const port = Number(process.env['PORT'] ?? 4173);
+  const portText = process.env['PORT'] ?? '4173';
+  const port = /^\d+$/.test(portText) ? Number(portText) : Number.NaN;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new UsageError(`PORT must be an integer from 0 to 65535, got ${portText}`);
+  }
   const server = await startServer(process.cwd(), port);
   const address = server.address();
   const actual = address && typeof address === 'object' ? address.port : port;
@@ -49,9 +69,9 @@ async function serve(): Promise<void> {
 }
 
 function generate(): void {
-  const seed = BigInt(flag('--seed', '4'));
+  const seed = seedFlag('4');
   const state = createRun(seed, 'meridian', 'collect', 8);
-  const rows = state.lanes.slice(0, Number(flag('--rows', '24'))).map((lane) => ({
+  const rows = state.lanes.slice(0, integerFlag('--rows', '24', 0)).map((lane) => ({
     row: lane.row,
     kind: lane.kind,
   }));
@@ -59,7 +79,7 @@ function generate(): void {
 }
 
 function safeCheck(): void {
-  const seed = BigInt(flag('--seed', '4'));
+  const seed = seedFlag('4');
   const state = createRun(seed, 'meridian', 'collect', 8);
   const windows = [];
   for (const lane of state.lanes) {
@@ -90,22 +110,22 @@ function safeCheck(): void {
 }
 
 function race(): void {
-  const seed = BigInt(flag('--seed', '4'));
-  const ticks = Number(flag('--ticks', '160'));
+  const seed = seedFlag('4');
+  const ticks = integerFlag('--ticks', '160', 0);
   const greedy = runCampaign({ seed, biome: 'meridian', mode: 'collect', horizon: 6, ticks, policy: 'greedy' });
   const temporal = runCampaign({ seed, biome: 'meridian', mode: 'collect', horizon: 6, ticks, policy: 'temporal' });
   console.log(JSON.stringify({ greedy, temporal }, null, 2));
 }
 
 async function soak(): Promise<void> {
-  const ticks = Number(flag('--ticks', '20000'));
+  const ticks = integerFlag('--ticks', '20000', 0);
   const realtime = flag('--realtime', '0') === '1';
   if (!realtime) {
     const summary = runCampaign({
-      seed: BigInt(flag('--seed', '4')),
+      seed: seedFlag('4'),
       biome: 'meridian',
       mode: flag('--mode', 'collect') === 'avoid' ? 'avoid' : 'collect',
-      horizon: Number(flag('--horizon', '6')),
+      horizon: integerFlag('--horizon', '6', 1),
       ticks,
       policy: 'greedy',
     });
@@ -115,7 +135,7 @@ async function soak(): Promise<void> {
     if (!summary.alive || summary.pauses !== 0 || summary.resets !== 0) process.exitCode = 1;
     return;
   }
-  const state = createRun(BigInt(flag('--seed', '4')), 'meridian', 'avoid', 6);
+  const state = createRun(seedFlag('4'), 'meridian', 'avoid', 6);
   const slice = 1000 / TICK_HZ;
   while (state.player.alive && state.tick < ticks) {
     const started = performance.now();
@@ -176,7 +196,7 @@ function bench(): void {
     biome: 'meridian',
     mode: 'collect',
     horizon: 4,
-    ticks: Number(flag('--ticks', '20000')),
+    ticks: integerFlag('--ticks', '20000', 0),
     policy: 'greedy',
   });
   console.log(JSON.stringify({ ticks: summary.ticks, milliseconds: summary.milliseconds, ticksPerSecond: summary.ticksPerSecond, alive: summary.alive }, null, 2));
@@ -184,12 +204,12 @@ function bench(): void {
 
 function heldOut(): void {
   const summary = runHeldOut({
-    count: Number(flag('--count', '10000')),
-    ticks: Number(flag('--ticks', '240')),
-    startSeed: BigInt(flag('--seed', '10000')),
+    count: integerFlag('--count', '10000', 0),
+    ticks: integerFlag('--ticks', '240', 0),
+    startSeed: seedFlag('10000'),
     biome: 'meridian',
     mode: flag('--mode', 'collect') === 'avoid' ? 'avoid' : 'collect',
-    horizon: Number(flag('--horizon', '6')),
+    horizon: integerFlag('--horizon', '6', 1),
   });
   mkdirSync('build/held-out', { recursive: true });
   writeFileSync('build/held-out/summary.json', `${JSON.stringify(summary, null, 2)}\n`);
@@ -233,8 +253,10 @@ if (!run) {
   console.error(`Unknown command ${command}`);
   process.exitCode = 2;
 } else {
-  Promise.resolve(run()).catch((error: unknown) => {
+  Promise.resolve()
+    .then(run)
+    .catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
+    process.exitCode = error instanceof UsageError ? 2 : 1;
   });
 }
