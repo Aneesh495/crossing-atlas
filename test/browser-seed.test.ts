@@ -4,12 +4,16 @@ import { performance } from 'node:perf_hooks';
 import { paint } from '../src/view/paint.ts';
 import { createRun } from '../src/world/generate.ts';
 
-test('the play form starts exactly the same world as the numeric CLI seed', async (t) => {
+test('the play form preserves exact seeds and its native keyboard controls', async (t) => {
   // Drive the actual page entry point with the native event API and capture
   // the canvas writes. The game, its random generator and painter are real.
   class Element extends EventTarget {
     value = '';
     textContent = '';
+    isContentEditable = false;
+    closest(selector: string): Element | null {
+      return this === fields.get('#biome') && selector.includes('select') ? this : null;
+    }
   }
   let pixels: Uint8ClampedArray = new Uint8ClampedArray();
   class Canvas extends Element {
@@ -61,4 +65,29 @@ test('the play form starts exactly the same world as the numeric CLI seed', asyn
     assert.deepEqual(start(invalid), last);
     assert.match(fields.get('#readout')!.textContent, /^Seed must be a non-negative integer\./);
   }
+
+  function key(value: string, target: EventTarget, options: {repeat?: boolean; ctrlKey?: boolean} = {}) {
+    const event = new Event('keydown', { cancelable: true });
+    Object.defineProperties(event, {
+      target: { value: target }, key: { value }, repeat: { value: options.repeat ?? false },
+      ctrlKey: { value: options.ctrlKey ?? false },
+    });
+    window.dispatchEvent(event);
+    return event;
+  }
+  const pause = fields.get('#pause')!;
+  assert.equal(key('ArrowDown', fields.get('#biome')!).defaultPrevented, false,
+    'the selector must keep its arrow key');
+  key('p', fields.get('#biome')!);
+  assert.equal(pause.textContent, 'Pause', 'typing in a selector must not pause the game');
+  key('p', window, {ctrlKey: true});
+  assert.equal(pause.textContent, 'Pause', 'a browser shortcut must not pause the game');
+  key('p', window);
+  assert.equal(pause.textContent, 'Resume');
+  key('p', window, {repeat: true});
+  assert.equal(pause.textContent, 'Resume', 'holding pause must not toggle repeatedly');
+  key('p', window);
+  assert.equal(pause.textContent, 'Pause');
+  assert.equal(key('ArrowUp', window).defaultPrevented, true, 'the play area still handles movement');
+
 });
