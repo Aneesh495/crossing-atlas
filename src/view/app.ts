@@ -183,12 +183,18 @@ function keyDir(key: string): Dir | null {
 }
 
 window.addEventListener('keydown', (event) => {
-  const dir = keyDir(event.key.toLowerCase());
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.target;
+  if (target instanceof HTMLElement &&
+    (target.isContentEditable || target.closest('input, select, textarea'))) return;
+
+  const key = event.key.toLowerCase();
+  const dir = keyDir(key);
   if (dir) {
     if (!event.repeat) pending = dir;
     held = dir;
     event.preventDefault();
-  } else if (event.key === 'p') {
+  } else if (key === 'p' && !event.repeat) {
     togglePause();
   }
 });
