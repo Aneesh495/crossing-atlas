@@ -90,4 +90,16 @@ test('the play form preserves exact seeds and its native keyboard controls', asy
   assert.equal(pause.textContent, 'Pause');
   assert.equal(key('ArrowUp', window).defaultPrevented, true, 'the play area still handles movement');
 
+  // Setup selectors apply to the next run, including Race's ghost.
+  const session = fields.get('#session')!;
+  const status = fields.get('#readout')!;
+  session.value = 'race';
+  start('4');
+  assert.match(status.textContent, /Planner distance/);
+  session.value = 'play';
+  callbacks.shift()!(0);
+  assert.match(status.textContent, /Planner distance/, 'editing the form must not disable an active race');
+  start('4');
+  assert.doesNotMatch(status.textContent, /Planner distance/, 'Start applies the new selection');
+
 });
