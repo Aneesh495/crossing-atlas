@@ -101,5 +101,11 @@ test('the play form preserves exact seeds and its native keyboard controls', asy
   assert.match(status.textContent, /Planner distance/, 'editing the form must not disable an active race');
   start('4');
   assert.doesNotMatch(status.textContent, /Planner distance/, 'Start applies the new selection');
+  // Losing the window while a movement key is down drops its keyup event.
+  key('ArrowUp', window);
+  window.dispatchEvent(new Event('blur'));
+  for (let now = 250; now <= 2500; now += 250) callbacks.shift()!(now);
+  assert.match(status.textContent, /^Distance 0$/m, 'a released key must not keep moving the player after the window loses focus');
+
 
 });
