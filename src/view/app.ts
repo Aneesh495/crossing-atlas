@@ -55,6 +55,7 @@ const ink = context;
 
 let human: SimState | null = null;
 let ghost: SimState | null = null;
+let session: SessionKind = 'play';
 let paused = false;
 let notice: string | null = null;
 let pending: Dir | null = null;
@@ -103,8 +104,9 @@ function start(): void {
   }
   const seed = BigInt(text);
   notice = null;
+  session = selectedSession();
   human = createRun(seed, selectedBiome(), selectedMode(), 8);
-  ghost = selectedSession() === 'race' ? createRun(seed, selectedBiome(), selectedMode(), 8) : null;
+  ghost = session === 'race' ? createRun(seed, selectedBiome(), selectedMode(), 8) : null;
   human.counters.resets += 1;
   paused = false;
   pauseControl.textContent = 'Pause';
@@ -122,7 +124,6 @@ function act(state: SimState, dir: Dir | null, planner: boolean): void {
 
 function tick(): void {
   if (!human || paused) return;
-  const session = selectedSession();
   ensureAhead(human);
   if (session === 'watch') act(human, null, true);
   else act(human, pending ?? held, false);
@@ -139,7 +140,7 @@ function tick(): void {
 
 function draw(): void {
   if (!human) return;
-  const ghostPoint = ghost && selectedSession() === 'race' ? { x: ghost.player.x, y: ghost.player.y } : undefined;
+  const ghostPoint = ghost && session === 'race' ? { x: ghost.player.x, y: ghost.player.y } : undefined;
   const frame = paint(human, 16, 14, ghostPoint);
   canvas.width = frame.width;
   canvas.height = frame.height;
@@ -154,7 +155,7 @@ function draw(): void {
     `Margin row ${player.margin}`,
     player.alive ? 'On the plate' : `Stopped: ${player.death} at tick ${player.deathTick}`,
   ];
-  if (ghost && selectedSession() === 'race') {
+  if (ghost && session === 'race') {
     lines.push(`Planner distance ${ghost.player.bestRow}`);
     lines.push(ghost.player.alive ? 'Planner still moving' : `Planner stopped: ${ghost.player.death}`);
   }
