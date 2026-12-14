@@ -204,6 +204,20 @@ window.addEventListener('keyup', (event) => {
   const dir = keyDir(event.key.toLowerCase());
   if (dir && held === dir) held = null;
 });
+// Browsers can deliver keyup to another window or tab after losing focus.
+window.addEventListener('blur', () => {
+  held = null;
+  pending = null;
+  pointerStart = null;
+});
+
+// Browsers can deliver keyup to another window or tab after losing focus.
+window.addEventListener('blur', () => {
+  held = null;
+  pending = null;
+  pointerStart = null;
+});
+
 
 function bindPad(id: string, dir: Dir): void {
   const button = document.querySelector(id);
