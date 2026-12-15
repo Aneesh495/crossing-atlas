@@ -24,6 +24,20 @@ describe('cli numeric flags', () => {
     assert.equal((JSON.parse(race.stdout) as { greedy: { requestedTicks: number } }).greedy.requestedTicks, 20);
   });
 
+  it('rejects explicit flags that are missing their values instead of silently using defaults', () => {
+    for (const [args, flag] of [
+      [['generate', '--seed'], '--seed'],
+      [['generate', '--seed', '--rows', '2'], '--seed'],
+      [['generate', '--rows', ''], '--rows'],
+      [['race', '--ticks'], '--ticks'],
+    ] as const) {
+      const result = run([...args]);
+      assert.equal(result.status, 2, args.join(' '));
+      assert.equal(result.stderr.trim(), flag + ' requires a value');
+      assert.equal(result.stdout, '');
+    }
+  });
+
   it('rejects seeds that are not decimal integers', () => {
     for (const seed of ['abc', '0x10', '1.5']) {
       const result = run(['generate', '--seed', seed]);
