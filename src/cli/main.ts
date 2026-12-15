@@ -17,8 +17,10 @@ import { demoState, runDemoScript } from '../world/demo.ts';
 
 function flag(name: string, fallback: string): string {
   const index = process.argv.indexOf(name);
-  const value = index >= 0 ? process.argv[index + 1] : undefined;
-  return value && !value.startsWith('--') ? value : fallback;
+  if (index < 0) return fallback;
+  const value = process.argv[index + 1];
+  if (!value || value.startsWith('--')) throw new UsageError(`${name} requires a value`);
+  return value;
 }
 
 class UsageError extends Error {}
