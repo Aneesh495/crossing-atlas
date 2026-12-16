@@ -264,12 +264,14 @@ seedField.addEventListener('change', () => {
 start();
 let last = performance.now();
 let accumulator = 0;
+const slice = 1000 / TICK_HZ;
+const maxStepsPerFrame = 4;
 function frame(now: number): void {
-  accumulator += now - last;
+  // Do not keep replaying time spent in a suspended tab.
+  accumulator += Math.min(now - last, maxStepsPerFrame * slice);
   last = now;
-  const slice = 1000 / TICK_HZ;
   let guard = 0;
-  while (accumulator >= slice && guard < 4) {
+  while (accumulator >= slice && guard < maxStepsPerFrame) {
     tick();
     accumulator -= slice;
     guard += 1;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { performance } from 'node:perf_hooks';
+import { TICK_HZ } from '../src/core/constants.ts';
 import { paint } from '../src/view/paint.ts';
 import { createRun } from '../src/world/generate.ts';
 
@@ -107,5 +108,12 @@ test('the play form preserves exact seeds and its native keyboard controls', asy
   for (let now = 250; now <= 2500; now += 250) callbacks.shift()!(now);
   assert.match(status.textContent, /^Distance 0$/m, 'a released key must not keep moving the player after the window loses focus');
 
-
+  const readTick = () => Number(/^Tick (\d+)$/m.exec(status.textContent)![1]);
+  const beforeSuspension = readTick();
+  const resumedAt = 62_500;
+  callbacks.shift()!(resumedAt);
+  assert.equal(readTick() - beforeSuspension, 4, 'the first resumed frame has a bounded catch-up');
+  const beforeNormalFrame = readTick();
+  callbacks.shift()!(resumedAt + 1000 / TICK_HZ + 0.01);
+  assert.equal(readTick() - beforeNormalFrame, 1, 'later frames must not pay down hidden-tab time');
 });
