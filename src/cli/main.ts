@@ -11,7 +11,7 @@ import { enqueue } from '../sim/control.ts';
 import { observe } from '../sim/observe.ts';
 import { step } from '../sim/step.ts';
 import { startServer } from '../serve/static.ts';
-import { createRun, ensureAhead, pruneWorld } from '../world/generate.ts';
+import { appendChunk, createRun, ensureAhead, pruneWorld } from '../world/generate.ts';
 import { railCrossable, roadSafeRun } from '../world/gaps.ts';
 import { demoState, runDemoScript } from '../world/demo.ts';
 
@@ -72,8 +72,11 @@ async function serve(): Promise<void> {
 
 function generate(): void {
   const seed = seedFlag('4');
+  const count = integerFlag('--rows', '24', 0);
+  if (count > 4096) throw new UsageError('--rows must be at most 4096');
   const state = createRun(seed, 'meridian', 'collect', 8);
-  const rows = state.lanes.slice(0, integerFlag('--rows', '24', 0)).map((lane) => ({
+  while (state.lanes.length < count) appendChunk(state);
+  const rows = state.lanes.slice(0, count).map((lane) => ({
     row: lane.row,
     kind: lane.kind,
   }));
