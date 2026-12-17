@@ -82,3 +82,19 @@ describe('cli numeric flags', () => {
     }
   });
 });
+
+it('generates past the initial lookahead without changing the seeded prefix', () => {
+  const short = run(['generate', '--seed', '-1', '--rows', '20']);
+  const long = run(['generate', '--seed', '-1', '--rows', '75']);
+  assert.equal(short.status, 0, short.stderr);
+  assert.equal(long.status, 0, long.stderr);
+  const prefix = JSON.parse(short.stdout) as { rows: { row: number }[] };
+  const report = JSON.parse(long.stdout) as { rows: { row: number }[] };
+  assert.equal(report.rows.length, 75);
+  assert.deepEqual(report.rows.slice(0, prefix.rows.length), prefix.rows);
+  assert.deepEqual(report.rows.map(({ row }) => row), Array.from({ length: 75 }, (_, i) => i));
+  const oversized = run(['generate', '--rows', '4097']);
+  assert.equal(oversized.status, 2);
+  assert.match(oversized.stderr, /--rows must be at most 4096/);
+  assert.equal(oversized.stdout, '');
+});
