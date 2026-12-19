@@ -13,7 +13,7 @@ const browser = [process.env.CHROME_BIN, 'google-chrome', 'chromium']
   .filter((path): path is string => Boolean(path))
   .find(path => spawnSync(path, ['--version'], { timeout: 3000 }).status === 0);
 
-test('Chrome resumes the game without draining time spent in a suspended tab', {
+test('Chrome bounds resume catch-up and ignores canceled swipes', {
   skip: !browser && !process.env.CI ? 'Chrome is not installed' : false,
   timeout: 25_000,
 }, async () => {
@@ -36,6 +36,31 @@ test('Chrome resumes the game without draining time spent in a suspended tab', {
         positions.push(/Tick (\\d+)/.exec(document.getElementById('readout').textContent)[1]);
       }
       document.body.dataset.resumeTicks = positions.join(',');
+      const canvas = document.getElementById('board');
+      const begin = document.getElementById('begin');
+      document.getElementById('seed').value = '3';
+      const emit = (type, pointerId, clientY, isPrimary = true) => {
+        canvas.dispatchEvent(new PointerEvent(type, {
+          pointerId, clientX: 80, clientY, pointerType: 'touch', isPrimary,
+        }));
+      };
+      let stamp = 60150;
+      const advanceAndMeasure = () => {
+        for (let i = 0; i < 12; i++) next.shift()(stamp += 50);
+        return /Distance (\\d+)/.exec(document.getElementById('readout').textContent)[1];
+      };
+      begin.click();
+      emit('pointerdown', 7, 100);
+      emit('pointercancel', 7, 100);
+      emit('pointerup', 7, 35);
+      const canceled = advanceAndMeasure();
+      begin.click();
+      emit('pointerdown', 8, 100);
+      emit('pointerup', 11, 35, false);
+      const wrongPointer = advanceAndMeasure();
+      emit('pointerup', 8, 35);
+      const valid = advanceAndMeasure();
+      document.body.dataset.swipeDistances = [canceled, wrongPointer, valid].join(',');
     </script>`;
     writeFileSync(join(root, 'resume.html'), html.replace(marker, harness));
     const port = (server.address() as AddressInfo).port;
@@ -47,6 +72,8 @@ test('Chrome resumes the game without draining time spent in a suspended tab', {
     ], { timeout: 18_000 });
     assert.match(stdout, /data-resume-ticks="1,5,6"/,
       'one regular frame after reactivation should advance by exactly one tick');
+    assert.match(stdout, /data-swipe-distances="0,0,1"/,
+      'only the matching pointer of a live gesture may enqueue a hop');
   } finally {
     await new Promise<void>((resolveClose, reject) => {
       server.close(error => error ? reject(error) : resolveClose());
