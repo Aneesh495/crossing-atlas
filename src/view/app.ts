@@ -60,7 +60,7 @@ let paused = false;
 let notice: string | null = null;
 let pending: Dir | null = null;
 let held: Dir | null = null;
-let pointerStart: { x: number; y: number } | null = null;
+let pointerStart: { id: number; x: number; y: number } | null = null;
 
 function selectedBiome(): BiomeId {
   const value = biomeField.value;
@@ -111,6 +111,8 @@ function start(): void {
   paused = false;
   pauseControl.textContent = 'Pause';
   pending = null;
+  held = null;
+  pointerStart = null;
 }
 
 function act(state: SimState, dir: Dir | null, planner: boolean): void {
@@ -211,13 +213,6 @@ window.addEventListener('blur', () => {
   pointerStart = null;
 });
 
-// Browsers can deliver keyup to another window or tab after losing focus.
-window.addEventListener('blur', () => {
-  held = null;
-  pending = null;
-  pointerStart = null;
-});
-
 
 function bindPad(id: string, dir: Dir): void {
   const button = document.querySelector(id);
@@ -233,17 +228,22 @@ bindPad('#east', 'e');
 bindPad('#south', 's');
 
 board.addEventListener('pointerdown', (event) => {
-  pointerStart = { x: event.clientX, y: event.clientY };
+  if (!event.isPrimary || event.button !== 0) return;
+  pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
 });
 
 board.addEventListener('pointerup', (event) => {
-  if (!pointerStart) return;
+  if (pointerStart?.id !== event.pointerId) return;
   const dx = event.clientX - pointerStart.x;
   const dy = event.clientY - pointerStart.y;
   pointerStart = null;
   if (Math.hypot(dx, dy) < 24) return;
   if (Math.abs(dx) > Math.abs(dy)) pending = dx > 0 ? 'e' : 'w';
   else pending = dy > 0 ? 's' : 'n';
+});
+
+board.addEventListener('pointercancel', (event) => {
+  if (pointerStart?.id === event.pointerId) pointerStart = null;
 });
 
 function togglePause(): void {
