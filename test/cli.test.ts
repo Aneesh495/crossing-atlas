@@ -73,6 +73,26 @@ describe('cli numeric flags', () => {
     }
   });
 
+  it('validates soak options in realtime and headless modes', () => {
+    for (const realtime of ['0', '1']) {
+      for (const [flag, value, message] of [
+        ['--mode', 'typo', /--mode must be collect or avoid/],
+        ['--horizon', '0', /--horizon must be at least 1/],
+      ] as const) {
+        const result = run(['soak', '--ticks', '0', '--realtime', realtime, flag, value]);
+        assert.equal(result.status, 2, result.stdout);
+        assert.match(result.stderr, message);
+        assert.equal(result.stdout, '');
+      }
+    }
+    const explicit = run(['soak', '--ticks', '0', '--realtime', '1', '--mode', 'collect', '--horizon', '3']);
+    assert.equal(explicit.status, 0, explicit.stderr);
+    const report = JSON.parse(explicit.stdout) as { mode: string; horizon: number; realtime: boolean };
+    assert.equal(report.mode, 'collect');
+    assert.equal(report.horizon, 3);
+    assert.equal(report.realtime, true);
+  });
+
   it('reports an invalid PORT without a stack trace', () => {
     for (const port of ['abc', '99999', '-1']) {
       const result = run(['serve'], { PORT: port });

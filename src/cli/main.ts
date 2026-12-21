@@ -125,12 +125,15 @@ function race(): void {
 async function soak(): Promise<void> {
   const ticks = integerFlag('--ticks', '20000', 0);
   const realtime = flag('--realtime', '0') === '1';
+  const mode = flag('--mode', realtime ? 'avoid' : 'collect');
+  if (mode !== 'avoid' && mode !== 'collect') throw new UsageError('--mode must be collect or avoid');
+  const horizon = integerFlag('--horizon', '6', 1);
   if (!realtime) {
     const summary = runCampaign({
       seed: seedFlag('4'),
       biome: 'meridian',
-      mode: flag('--mode', 'collect') === 'avoid' ? 'avoid' : 'collect',
-      horizon: integerFlag('--horizon', '6', 1),
+      mode,
+      horizon,
       ticks,
       policy: 'greedy',
     });
@@ -140,7 +143,7 @@ async function soak(): Promise<void> {
     if (!summary.alive || summary.pauses !== 0 || summary.resets !== 0) process.exitCode = 1;
     return;
   }
-  const state = createRun(seedFlag('4'), 'meridian', 'avoid', 6);
+  const state = createRun(seedFlag('4'), 'meridian', mode, horizon);
   const slice = 1000 / TICK_HZ;
   while (state.player.alive && state.tick < ticks) {
     const started = performance.now();
@@ -154,7 +157,7 @@ async function soak(): Promise<void> {
     const remain = slice - (performance.now() - started);
     if (remain > 0) await new Promise((resolve) => setTimeout(resolve, remain));
   }
-  const report = { ticks: state.tick, alive: state.player.alive, death: state.player.death, distance: state.player.bestRow, realtime: true };
+  const report = { ticks: state.tick, alive: state.player.alive, death: state.player.death, distance: state.player.bestRow, mode, horizon, realtime: true };
   console.log(JSON.stringify(report, null, 2));
   if (!state.player.alive || state.tick < ticks) process.exitCode = 1;
 }
