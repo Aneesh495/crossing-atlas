@@ -43,7 +43,9 @@ export function nextInt(rng: Rng, bound: number): number {
 }
 
 export function nextRange(rng: Rng, lo: number, hi: number): number {
-  if (hi < lo) throw new AtlasError('rng', `range ${lo}..${hi}`);
+  if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi) || hi < lo) {
+    throw new AtlasError('rng', `range ${lo}..${hi}`);
+  }
   return lo + nextInt(rng, hi - lo + 1);
 }
 
