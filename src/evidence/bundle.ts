@@ -163,7 +163,24 @@ function readManifest(dir: string): { manifest: Manifest; failures: VerifyFailur
   } catch {
     return { manifest: { version: 1, files: {} }, failures: [{ code: 'missing-entry', detail: 'manifest.json' }] };
   }
-  const manifest = JSON.parse(raw) as Manifest;
+  let manifest: Manifest;
+  try {
+    manifest = JSON.parse(raw) as Manifest;
+  } catch {
+    return { manifest: { version: 1, files: {} }, failures: [{ code: 'input-mismatch', detail: 'invalid manifest JSON' }] };
+  }
+  if (manifest === null || typeof manifest !== 'object' || manifest.version !== 1 ||
+      manifest.files === null || typeof manifest.files !== 'object' || Array.isArray(manifest.files)) {
+    return { manifest: { version: 1, files: {} }, failures: [{ code: 'input-mismatch', detail: 'invalid manifest format' }] };
+  }
+  const expectedNames = ['cases.json', 'notes.txt'];
+  for (const name of expectedNames) {
+    if (!Object.hasOwn(manifest.files, name)) failures.push({ code: 'missing-entry', detail: name });
+  }
+  if (Object.keys(manifest.files).some((name) => !expectedNames.includes(name))) {
+    failures.push({ code: 'input-mismatch', detail: 'unexpected manifest entry' });
+  }
+  if (failures.length > 0) return { manifest, failures };
   for (const [name, hash] of Object.entries(manifest.files)) {
     let text: string;
     try {
@@ -208,7 +225,7 @@ function replayCase(record: CaseRecord): { alive: boolean; distance: number; pic
 export function verifyBundle(dir: string): { ok: boolean; failures: VerifyFailure[] } {
   const loaded = readManifest(dir);
   const failures = [...loaded.failures];
-  if (failures.some((failure) => failure.code === 'missing-entry' || failure.code === 'checksum')) {
+  if (failures.length > 0) {
     return { ok: false, failures };
   }
   let cases: CaseRecord[] = [];
