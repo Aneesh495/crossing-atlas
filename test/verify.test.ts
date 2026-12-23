@@ -30,6 +30,30 @@ function saveCases(dir: string, cases: CaseRecord[]): void {
 }
 
 describe('evidence verifier', () => {
+  it('requires the versioned checksum inventory for both evidence files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atlas-inventory-'));
+    try {
+      writeBundle(dir, [], 'inventory verification');
+      const original = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+      assert.equal(verifyBundle(dir).ok, true);
+      for (const invalid of [
+        { version: 1, files: {} },
+        { version: 1, files: { 'cases.json': original.files['cases.json'] } },
+        { version: 1, files: { 'notes.txt': original.files['notes.txt'] } },
+        { ...original, version: 2 },
+        { version: 1, files: null },
+        null,
+      ]) {
+        writeFileSync(join(dir, 'manifest.json'), JSON.stringify(invalid));
+        assert.equal(verifyBundle(dir).ok, false, JSON.stringify(invalid));
+      }
+      writeFileSync(join(dir, 'manifest.json'), '{bad json');
+      assert.equal(verifyBundle(dir).ok, false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('accepts a fresh bundle and rejects semantic mutations', () => {
     const dir = mkdtempSync(join(tmpdir(), 'atlas-bundle-'));
     try {
