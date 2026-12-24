@@ -125,3 +125,24 @@ describe('evidence verifier', () => {
     }
   });
 });
+
+it('rejects a rehashed false death time or claimed ticks after a terminal state', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'atlas-time-'));
+  try {
+    const dead = runGeneratedCase('blind', 4n, 'meridian', 'collect', 0, 400);
+    assert.equal(dead.alive, false);
+    assert.notEqual(dead.deathTick, null);
+    writeBundle(dir, [dead], 'timing verification');
+    assert.equal(verifyBundle(dir).ok, true);
+    for (const changed of [
+      { ...dead, deathTick: dead.deathTick! + 1 },
+      { ...dead, ticks: dead.ticks + 7 },
+      { ...dead, deathTick: null },
+    ]) {
+      saveCases(dir, [changed]);
+      assert.ok(verifyBundle(dir).failures.some(failure => failure.code === 'timing-mismatch'));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
