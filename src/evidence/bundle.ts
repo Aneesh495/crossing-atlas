@@ -148,6 +148,7 @@ export interface VerifyFailure {
     | 'horizon-mismatch'
     | 'pickup-mismatch'
     | 'distance-mismatch'
+    | 'timing-mismatch'
     | 'missing-death'
     | 'unsafe-route'
     | 'policy-mismatch'
@@ -195,7 +196,7 @@ function readManifest(dir: string): { manifest: Manifest; failures: VerifyFailur
   return { manifest, failures };
 }
 
-function replayCase(record: CaseRecord): { alive: boolean; distance: number; pickups: number; death: DeathReason | null; reveals: number[] } {
+function replayCase(record: CaseRecord): { alive: boolean; distance: number; pickups: number; death: DeathReason | null; deathTick: number | null; ticks: number; reveals: number[] } {
   const state = record.kind === 'demo' ? demoState(record.mode) : createRun(BigInt(record.seed), record.biome, record.mode, record.horizon);
   const reveals: number[] = [];
   let index = 0;
@@ -218,6 +219,8 @@ function replayCase(record: CaseRecord): { alive: boolean; distance: number; pic
     distance: state.player.bestRow,
     pickups: state.player.bearings,
     death: state.player.death,
+    deathTick: state.player.deathTick,
+    ticks: state.tick,
     reveals,
   };
 }
@@ -253,6 +256,9 @@ export function verifyBundle(dir: string): { ok: boolean; failures: VerifyFailur
       }
     } else if (record.hops.length > 0) {
       failures.push({ code: 'horizon-mismatch', detail: `${record.id} reveal count` });
+    }
+    if (replay.ticks !== record.ticks || replay.deathTick !== record.deathTick) {
+      failures.push({ code: 'timing-mismatch', detail: record.id });
     }
     if (replay.pickups !== record.pickups) failures.push({ code: 'pickup-mismatch', detail: record.id });
     if (replay.distance !== record.distance) failures.push({ code: 'distance-mismatch', detail: record.id });
