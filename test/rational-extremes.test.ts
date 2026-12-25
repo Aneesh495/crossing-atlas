@@ -29,3 +29,20 @@ test('rounds binary64 ties exactly at normal/subnormal and overflow boundaries',
   const boundary=(1n<<53n)-1n;
   assert.equal(ratToNumber(rat(boundary,1n<<1075n)),2**-1022);
 });
+
+import { gcdNum, mod } from '../src/core/int.ts';
+
+test('integer gcd rejects fractional operands and normalizes signed inputs', () => {
+  assert.throws(() => gcdNum(1.5, .5));
+  assert.throws(() => gcdNum(4, 1.5));
+  assert.equal(gcdNum(-42, 30), 6);
+  assert.equal(gcdNum(0, -7), 7);
+  assert.equal(gcdNum(Number.MAX_SAFE_INTEGER, 1), 1);
+  assert.equal(gcdNum(-0, 0), 0);
+});
+
+test('mod returns canonical nonnegative zero for negative multiples', () => {
+  assert.equal(mod(-8, 4), 0);
+  assert.equal(mod(-0, 4), 0);
+  assert.equal(mod(-9, 4), 3);
+});
