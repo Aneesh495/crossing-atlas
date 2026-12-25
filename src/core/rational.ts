@@ -35,20 +35,28 @@ export function cmpRat(a: Rat, b: Rat): number {
   return 0;
 }
 
+/** Convert the exact ratio to nearest binary64, ties to even. */
 export function ratToNumber(a: Rat): number {
-  const numerator = Number(a.n);
-  const denominator = Number(a.d);
-  if (Number.isFinite(numerator) && Number.isFinite(denominator)) return numerator / denominator;
-  // Scale both operands separately before division so a finite ratio
-  // does not become Infinity/Infinity or finite/Infinity.
   if (a.n === 0n) return 0;
-  const magnitude = a.n < 0n ? -a.n : a.n;
-  const ns = Math.max(0, magnitude.toString(2).length - 53);
-  const ds = Math.max(0, a.d.toString(2).length - 53);
-  const quotient = Number(magnitude >> BigInt(ns)) / Number(a.d >> BigInt(ds));
-  const exponent = ns - ds;
-  const step = Math.max(-1022, Math.min(1023, exponent));
-  const result = quotient * 2 ** step * 2 ** (exponent - step);
+  const n = a.n < 0n ? -a.n : a.n;
+  const d = a.d;
+  let e = n.toString(2).length - d.toString(2).length;
+  if (e >= 0 ? n < (d << BigInt(e)) : (n << BigInt(-e)) < d) e--;
+  if (e > 1023) return a.n < 0n ? -Infinity : Infinity;
+  if (e < -1075) return a.n < 0n ? -0 : 0;
+
+  // At subnormal magnitudes the quantum is fixed at 2^-1074.
+  // Otherwise retain 53 significant bits before one final exact scaling.
+  const power = Math.max(-1074, e - 52);
+  const numerator = power < 0 ? n << BigInt(-power) : n;
+  const denominator = power > 0 ? d << BigInt(power) : d;
+  let significand = numerator / denominator;
+  const remainder = numerator % denominator;
+  const twice = remainder * 2n;
+  if (twice > denominator || (twice === denominator && (significand & 1n) !== 0n)) {
+    significand++;
+  }
+  const result = Number(significand) * 2 ** power;
   return a.n < 0n ? -result : result;
 }
 

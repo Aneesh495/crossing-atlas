@@ -12,3 +12,20 @@ test('converts ratios whose BigInt operands separately exceed binary64', () => {
   assert.equal(ratToNumber(rat(n + 1n, 2n ** 4000n + 1n)), 0);
   assert.equal(ratToNumber(rat(1n, 3n)), 1 / 3);
 });
+
+test('rounds binary64 ties exactly at normal/subnormal and overflow boundaries', () => {
+  const base=1n<<2000n;
+  const half=1n<<1075n;
+  assert.equal(ratToNumber(rat(base,base*half)),0);
+  assert.equal(ratToNumber(rat(base+1n,base*half)),Number.MIN_VALUE);
+  assert.equal(ratToNumber(rat(base-1n,base*half)),0);
+  assert.ok(Object.is(ratToNumber(rat(-base,base*half)),-0));
+  const oneHalfDen=1n<<53n;
+  assert.equal(ratToNumber(rat(oneHalfDen+1n,oneHalfDen)),1);
+  assert.equal(ratToNumber(rat((oneHalfDen+1n)*base+1n,oneHalfDen*base)),1+2**-52);
+  const overflow=(1n<<1024n)-(1n<<970n);
+  assert.equal(ratToNumber(rat(overflow,1n)),Infinity);
+  assert.equal(ratToNumber(rat(overflow-1n,1n)),Number.MAX_VALUE);
+  const boundary=(1n<<53n)-1n;
+  assert.equal(ratToNumber(rat(boundary,1n<<1075n)),2**-1022);
+});
