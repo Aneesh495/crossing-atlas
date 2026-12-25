@@ -36,7 +36,20 @@ export function cmpRat(a: Rat, b: Rat): number {
 }
 
 export function ratToNumber(a: Rat): number {
-  return Number(a.n) / Number(a.d);
+  const numerator = Number(a.n);
+  const denominator = Number(a.d);
+  if (Number.isFinite(numerator) && Number.isFinite(denominator)) return numerator / denominator;
+  // Scale both operands separately before division so a finite ratio
+  // does not become Infinity/Infinity or finite/Infinity.
+  if (a.n === 0n) return 0;
+  const magnitude = a.n < 0n ? -a.n : a.n;
+  const ns = Math.max(0, magnitude.toString(2).length - 53);
+  const ds = Math.max(0, a.d.toString(2).length - 53);
+  const quotient = Number(magnitude >> BigInt(ns)) / Number(a.d >> BigInt(ds));
+  const exponent = ns - ds;
+  const step = Math.max(-1022, Math.min(1023, exponent));
+  const result = quotient * 2 ** step * 2 ** (exponent - step);
+  return a.n < 0n ? -result : result;
 }
 
 /** Floor of n/d. d must be positive. */
