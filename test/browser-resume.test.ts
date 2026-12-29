@@ -45,8 +45,8 @@ test('Chrome bounds resume catch-up and ignores canceled swipes', {
         }));
       };
       let stamp = 60150;
-      const advanceAndMeasure = () => {
-        for (let i = 0; i < 12; i++) next.shift()(stamp += 50);
+      const advanceAndMeasure = (ticks = 12) => {
+        for (let i = 0; i < ticks; i++) next.shift()(stamp += 50);
         return /Distance (\\d+)/.exec(document.getElementById('readout').textContent)[1];
       };
       begin.click();
@@ -80,6 +80,21 @@ test('Chrome bounds resume catch-up and ignores canceled swipes', {
       north.click();
       const resumed = advanceAndMeasure();
       document.body.dataset.pauseDistances = [beforePause, duringPause, resumed].join(',');
+      const south = document.getElementById('south');
+      begin.click();
+      north.click();
+      next.shift()(stamp += 50);
+      north.click();
+      south.click();
+      const buffered = advanceAndMeasure(20);
+      begin.click();
+      north.click();
+      next.shift()(stamp += 50);
+      north.click();
+      pause.click();
+      pause.click();
+      const cleared = advanceAndMeasure(20);
+      document.body.dataset.flightDistances = [buffered, cleared].join(',');
     </script>`;
     writeFileSync(join(root, 'resume.html'), html.replace(marker, harness));
     const port = (server.address() as AddressInfo).port;
@@ -95,6 +110,8 @@ test('Chrome bounds resume catch-up and ignores canceled swipes', {
       'only the matching pointer of a live gesture may enqueue a hop');
     assert.match(stdout, /data-pause-distances="0,0,1"/,
       'pause must discard queued movement and fresh resumed input must still work');
+    assert.match(stdout, /data-flight-distances="2,1"/,
+      'the in-flight buffer keeps the first request, and pause clears it');
   } finally {
     await new Promise<void>((resolveClose, reject) => {
       server.close(error => error ? reject(error) : resolveClose());
