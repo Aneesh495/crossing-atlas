@@ -61,6 +61,25 @@ test('Chrome bounds resume catch-up and ignores canceled swipes', {
       emit('pointerup', 8, 35);
       const valid = advanceAndMeasure();
       document.body.dataset.swipeDistances = [canceled, wrongPointer, valid].join(',');
+      const pause = document.getElementById('pause');
+      const north = document.getElementById('north');
+      begin.click();
+      north.click();
+      pause.click();
+      pause.click();
+      const beforePause = advanceAndMeasure();
+      begin.click();
+      pause.click();
+      window.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowUp', bubbles:true}));
+      window.dispatchEvent(new KeyboardEvent('keyup', {key:'ArrowUp', bubbles:true}));
+      north.click();
+      emit('pointerdown', 12, 100);
+      emit('pointerup', 12, 35);
+      pause.click();
+      const duringPause = advanceAndMeasure();
+      north.click();
+      const resumed = advanceAndMeasure();
+      document.body.dataset.pauseDistances = [beforePause, duringPause, resumed].join(',');
     </script>`;
     writeFileSync(join(root, 'resume.html'), html.replace(marker, harness));
     const port = (server.address() as AddressInfo).port;
@@ -74,6 +93,8 @@ test('Chrome bounds resume catch-up and ignores canceled swipes', {
       'one regular frame after reactivation should advance by exactly one tick');
     assert.match(stdout, /data-swipe-distances="0,0,1"/,
       'only the matching pointer of a live gesture may enqueue a hop');
+    assert.match(stdout, /data-pause-distances="0,0,1"/,
+      'pause must discard queued movement and fresh resumed input must still work');
   } finally {
     await new Promise<void>((resolveClose, reject) => {
       server.close(error => error ? reject(error) : resolveClose());
