@@ -116,4 +116,44 @@ test('the play form preserves exact seeds and its native keyboard controls', asy
   const beforeNormalFrame = readTick();
   callbacks.shift()!(resumedAt + 1000 / TICK_HZ + 0.01);
   assert.equal(readTick() - beforeNormalFrame, 1, 'later frames must not pay down hidden-tab time');
+  // A press during a hop must use the shared one-action engine buffer.
+  // Seed 3 has a known two-hop path; a third press cannot replace the second.
+  let stamp = resumedAt + 1000 / TICK_HZ + 0.01;
+  const advance = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) callbacks.shift()!(stamp += 1000 / TICK_HZ);
+  };
+  const north = fields.get('#north')!;
+  const south = fields.get('#south')!;
+  const reset = () => {
+    seed.value = '3';
+    fields.get('#begin')!.dispatchEvent(new Event('click'));
+  };
+  reset();
+  north.dispatchEvent(new Event('click'));
+  advance(1);
+  north.dispatchEvent(new Event('click'));
+  south.dispatchEvent(new Event('click'));
+  advance(20);
+  assert.match(status.textContent, /^Distance 2$/m,
+    'a one-shot press during flight survives until landing; a later press cannot replace it');
+
+  reset();
+  north.dispatchEvent(new Event('click'));
+  advance(1);
+  north.dispatchEvent(new Event('click'));
+  pause.dispatchEvent(new Event('click'));
+  pause.dispatchEvent(new Event('click'));
+  advance(20);
+  assert.match(status.textContent, /^Distance 1$/m,
+    'pausing discards the buffered second hop, not the hop already in flight');
+
+  reset();
+  north.dispatchEvent(new Event('click'));
+  advance(1);
+  north.dispatchEvent(new Event('click'));
+  window.dispatchEvent(new Event('blur'));
+  advance(20);
+  assert.match(status.textContent, /^Distance 1$/m,
+    'blurring discards queued movement while the current hop can finish');
+
 });

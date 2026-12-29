@@ -58,7 +58,6 @@ let ghost: SimState | null = null;
 let session: SessionKind = 'play';
 let paused = false;
 let notice: string | null = null;
-let pending: Dir | null = null;
 let held: Dir | null = null;
 let pointerStart: { id: number; x: number; y: number } | null = null;
 
@@ -110,9 +109,21 @@ function start(): void {
   human.counters.resets += 1;
   paused = false;
   pauseControl.textContent = 'Pause';
-  pending = null;
   held = null;
   pointerStart = null;
+}
+
+// One-shot input uses the same bounded queue as the simulation. Unlike
+// held-key repetition, it may arrive while the player is still in flight.
+function queueHumanHop(dir: Dir): void {
+  if (!human || paused || session === 'watch') return;
+  enqueue(human, { kind: 'hop', dir });
+}
+
+function clearManualInput(): void {
+  held = null;
+  pointerStart = null;
+  if (human && session !== 'watch') human.queue.length = 0;
 }
 
 function act(state: SimState, dir: Dir | null, planner: boolean): void {
@@ -128,8 +139,7 @@ function tick(): void {
   if (!human || paused) return;
   ensureAhead(human);
   if (session === 'watch') act(human, null, true);
-  else act(human, pending ?? held, false);
-  pending = null;
+  else act(human, held, false);
   step(human);
   pruneWorld(human);
   if (ghost && session === 'race') {
@@ -196,7 +206,7 @@ window.addEventListener('keydown', (event) => {
   if (dir) {
     event.preventDefault();
     if (paused) return;
-    if (!event.repeat) pending = dir;
+    if (!event.repeat) queueHumanHop(dir);
     held = dir;
   } else if (key === 'p' && !event.repeat) {
     togglePause();
@@ -208,18 +218,14 @@ window.addEventListener('keyup', (event) => {
   if (dir && held === dir) held = null;
 });
 // Browsers can deliver keyup to another window or tab after losing focus.
-window.addEventListener('blur', () => {
-  held = null;
-  pending = null;
-  pointerStart = null;
-});
+window.addEventListener('blur', clearManualInput);
 
 
 function bindPad(id: string, dir: Dir): void {
   const button = document.querySelector(id);
   if (!(button instanceof HTMLButtonElement)) return;
   button.addEventListener('click', () => {
-    if (!paused) pending = dir;
+    queueHumanHop(dir);
   });
 }
 
@@ -239,8 +245,8 @@ board.addEventListener('pointerup', (event) => {
   const dy = event.clientY - pointerStart.y;
   pointerStart = null;
   if (Math.hypot(dx, dy) < 24) return;
-  if (Math.abs(dx) > Math.abs(dy)) pending = dx > 0 ? 'e' : 'w';
-  else pending = dy > 0 ? 's' : 'n';
+  if (Math.abs(dx) > Math.abs(dy)) queueHumanHop(dx > 0 ? 'e' : 'w');
+  else queueHumanHop(dy > 0 ? 's' : 'n');
 });
 
 board.addEventListener('pointercancel', (event) => {
@@ -252,9 +258,7 @@ function togglePause(): void {
   paused = !paused;
   // Paused time does not retain movement or incomplete gestures. A fresh
   // command after resuming is required, preventing surprise hops.
-  held = null;
-  pending = null;
-  pointerStart = null;
+  clearManualInput();
   mark(human, paused ? 'pause' : 'resume');
   pauseControl.textContent = paused ? 'Resume' : 'Pause';
 }
