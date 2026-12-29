@@ -194,9 +194,10 @@ window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   const dir = keyDir(key);
   if (dir) {
+    event.preventDefault();
+    if (paused) return;
     if (!event.repeat) pending = dir;
     held = dir;
-    event.preventDefault();
   } else if (key === 'p' && !event.repeat) {
     togglePause();
   }
@@ -218,7 +219,7 @@ function bindPad(id: string, dir: Dir): void {
   const button = document.querySelector(id);
   if (!(button instanceof HTMLButtonElement)) return;
   button.addEventListener('click', () => {
-    pending = dir;
+    if (!paused) pending = dir;
   });
 }
 
@@ -228,7 +229,7 @@ bindPad('#east', 'e');
 bindPad('#south', 's');
 
 board.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (paused || !event.isPrimary || event.button !== 0) return;
   pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
 });
 
@@ -249,6 +250,11 @@ board.addEventListener('pointercancel', (event) => {
 function togglePause(): void {
   if (!human) return;
   paused = !paused;
+  // Paused time does not retain movement or incomplete gestures. A fresh
+  // command after resuming is required, preventing surprise hops.
+  held = null;
+  pending = null;
+  pointerStart = null;
   mark(human, paused ? 'pause' : 'resume');
   pauseControl.textContent = paused ? 'Resume' : 'Pause';
 }
