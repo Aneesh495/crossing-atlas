@@ -190,8 +190,7 @@ function paintBearing(frame: Pixmap, state: SimState, bearing: Bearing): void {
 
 function paintActor(frame: Pixmap, xMilli: number, yMilli: number, color: Rgb): void {
   const cx = milliX(frame, xMilli);
-  const row = centerRow(yMilli);
-  const cy = laneTop(frame, row) + frame.cell / 2;
+  const cy = (frame.topRow + 1 - yMilli / CELL) * frame.cell;
   const r = Math.max(3, Math.floor(frame.cell * 0.28));
   for (let dy = -r; dy <= r; dy += 1) {
     const span = r - Math.abs(dy);
