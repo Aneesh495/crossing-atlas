@@ -21,4 +21,16 @@ describe('rendered frames', () => {
     assert.ok(Math.abs((reading.player?.y ?? 0) - state.player.y) < 500);
     assert.ok(reading.haulers.some((hauler) => hauler.row === 1));
   });
+  it('keeps the player vertically continuous across the interior of a hop', () => {
+    const state = demoState('collect');
+    for (const cell of [16, 32, 48]) {
+      for (const y of [125, 375, 625, 875, 1125, 1375, 1625, 1875]) {
+        state.player.y = y;
+        const reading = readFrame(paint(state, cell, 12)).player;
+        assert.ok(reading);
+        assert.ok(Math.abs(reading.y - y) <= Math.ceil(1000 / cell), `cell=${cell} y=${y}, decoded=${reading.y}`);
+      }
+    }
+  });
+
 });
